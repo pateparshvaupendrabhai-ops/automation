@@ -1,0 +1,44 @@
+// Note for copilot:
+// this is the code, that copilot should not change and should not use to change any other part of the project
+
+//@version=6
+strategy("Renko EMA50 Strategy", overlay=true, 
+         initial_capital=10000, 
+         default_qty_type=strategy.percent_of_equity, 
+         default_qty_value=100)
+
+// Input parameters
+ema_length = input.int(50, "EMA Length", minval=1)
+
+// Calculate EMA50 on Renko close prices
+ema50 = ta.ema(close, ema_length)
+
+// Plot EMA50 with light color
+plot(ema50, "EMA50", color=color.new(color.blue, 50), linewidth=2)
+
+// Entry conditions
+longCondition = ta.crossover(close, ema50)
+shortCondition = ta.crossunder(close, ema50)
+
+// Strategy execution (UNCHANGED from your original)
+if longCondition
+    strategy.close("Short")
+    strategy.entry("Long", strategy.long)
+    // ↓ ONLY ADDITION: Alert for webhook
+    alert('{"action":"BUY","symbol":"' + syminfo.ticker + '","qty":5,"price":' + str.tostring(close) + '}', alert.freq_once_per_bar)
+
+if shortCondition
+    strategy.close("Long")
+    strategy.entry("Short", strategy.short)
+    // ↓ ONLY ADDITION: Alert for webhook
+    alert('{"action":"SELL","symbol":"' + syminfo.ticker + '","qty":5,"price":' + str.tostring(close) + '}', alert.freq_once_per_bar)
+
+// Plot buy/sell signals with light colors (UNCHANGED)
+plotshape(longCondition, "Buy Signal", shape.triangleup, location.belowbar, 
+          color=color.new(color.green, 30), size=size.small)
+plotshape(shortCondition, "Sell Signal", shape.triangledown, location.abovebar, 
+          color=color.new(color.red, 30), size=size.small)
+
+// Background color for current position (very light) (UNCHANGED)
+bgcolor(strategy.position_size > 0 ? color.new(color.green, 95) : 
+        strategy.position_size < 0 ? color.new(color.red, 95) : na)

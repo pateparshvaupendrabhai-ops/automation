@@ -1,0 +1,5 @@
+Flask==3.0.0
+MetaTrader5>=5.0.45
+requests
+python-dotenv
+pytz
