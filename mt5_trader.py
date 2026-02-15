@@ -110,23 +110,29 @@ class MT5Trader:
             logger.warning(f"⚠️ Error getting filling mode: {e}, using FOK")
             return mt5.ORDER_FILLING_FOK
     
-    def get_open_positions(self, symbol):
-        """Get all open positions for a specific symbol filtered by magic number"""
+    def get_open_positions(self, symbol, magic_number=None):
+        """Get all open positions for a specific symbol filtered by magic number.
+
+        If `magic_number` is not provided, falls back to TRADE_CONFIG['magic_number'].
+        """
         try:
+            if magic_number is None:
+                magic_number = TRADE_CONFIG.get('magic_number')
+
             # Get ALL positions first
             all_positions = mt5.positions_get()
             if all_positions is None:
                 return []
-            
+
             # Filter by symbol AND magic number (only bot's positions)
             bot_positions = [
                 p for p in all_positions
-                if p.symbol == symbol and p.magic == TRADE_CONFIG['magic_number']
+                if p.symbol == symbol and p.magic == magic_number
             ]
-            
-            logger.info(f"   Found {len(bot_positions)} bot position(s) for {symbol} (magic: {TRADE_CONFIG['magic_number']})")
+
+            logger.info(f"   Found {len(bot_positions)} bot position(s) for {symbol} (magic: {magic_number})")
             return bot_positions
-            
+
         except Exception as e:
             logger.error(f"❌ Error getting positions: {e}")
             return []
