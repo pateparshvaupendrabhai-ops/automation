@@ -74,10 +74,37 @@ class MT5Trader:
             return False
     
     def check_connection(self):
-        """Check if MT5 is connected"""
-        if not self.connected:
+        """Check if MT5 is connected and reconnect if needed"""
+        try:
+            # Check if terminal info is available
+            terminal_info = mt5.terminal_info()
+            
+            # If terminal_info is None, MT5 is definitely disconnected
+            if terminal_info is None:
+                logger.warning("⚠️ MT5 terminal not responding, reconnecting...")
+                self.connected = False
+                return self.connect()
+            
+            # Additional check: try to get account info
+            account_info = mt5.account_info()
+            if account_info is None:
+                logger.warning("⚠️ Cannot get account info, reconnecting...")
+                self.connected = False
+                return self.connect()
+            
+            # Check if terminal is connected to trade server
+            if not terminal_info.connected:
+                logger.warning("⚠️ Terminal not connected to server, reconnecting...")
+                self.connected = False
+                return self.connect()
+            
+            # Everything is good
+            return True
+            
+        except Exception as e:
+            logger.error(f"❌ Error checking MT5 connection: {e}, reconnecting...")
+            self.connected = False
             return self.connect()
-        return mt5.terminal_info() is not None
     
     def get_filling_mode(self, symbol):
         """Get the appropriate filling mode for the symbol"""
